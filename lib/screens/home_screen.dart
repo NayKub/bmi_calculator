@@ -12,14 +12,33 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController weightController = TextEditingController();
   final TextEditingController heightController = TextEditingController();
+  final TextEditingController feetController = TextEditingController();
+  final TextEditingController inchController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   String _selectedGender = 'MALE';
+  String _weightUnit = 'KG';
+  String _heightUnit = 'CM';
 
   void _calculateAndNavigate() {
     if (!_formKey.currentState!.validate()) return;
 
-    final double weight = double.parse(weightController.text);
-    final double height = double.parse(heightController.text);
+    double weight = double.parse(weightController.text);
+
+    double height;
+
+    if (_heightUnit == 'CM') {
+      height = double.parse(heightController.text);
+    } else {
+      final feet = double.parse(feetController.text);
+      final inch = double.parse(inchController.text);
+
+      height = feet * 30.48 + inch * 2.54;
+    }
+
+    if (_weightUnit == 'LB') {
+      weight *= 0.45359237;
+    }
+    
     final double bmi = BmiLogic.calculateBmi(weight, height);
     final category = BmiLogic.determineCategory(bmi);
 
@@ -63,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'B   M   I',
+                        'B     M     I',
                         style: TextStyle(
                           fontSize: 72,
                           fontWeight: FontWeight.w200,
@@ -77,21 +96,185 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 16),
 
                       // Weight Input
-                      _buildInputField(weightController, 'WEIGHT', 'KG', validator: (val) {
-                        if (val == null || val.isEmpty) return 'Please enter your weight';
-                        final n = double.tryParse(val);
-                        if (n == null || n <= 0) return 'Enter a valid weight';
-                        return null;
-                      }),
+                      Row(
+                        children: [
+
+                          Expanded(
+                            child: _buildInputField(
+                              weightController,
+                              'WEIGHT',
+
+                              validator: (val) {
+                                if (val == null || val.isEmpty) {
+                                  return 'Please enter your weight';
+                                }
+
+                                final n = double.tryParse(val);
+
+                                if (n == null || n <= 0) {
+                                  return 'Enter a valid weight';
+                                }
+
+                                return null;
+                              },
+                            ),
+                          ),
+
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: _buildUnitDropdown(
+                              value: _weightUnit,
+
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'KG',
+                                child: Text('KG'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'LB',
+                                child: Text('LB'),
+                              ),
+                            ],
+
+                            onChanged: (value) {
+                              setState(() {
+                                _weightUnit = value!;
+                              });
+                            },
+                          ),
+                          
+
+                      )],
+                      
+                      ),
                       const SizedBox(height: 16),
 
                       // Height Input
-                      _buildInputField(heightController, 'HEIGHT', 'CM', validator: (val) {
-                        if (val == null || val.isEmpty) return 'Please enter your height';
-                        final n = double.tryParse(val);
-                        if (n == null || n <= 0) return 'Enter a valid height';
-                        return null;
-                      }),
+                      Column(
+                        children: [
+
+                          // Height Input
+                          if (_heightUnit == 'CM')
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildInputField(
+                                    heightController,
+                                    'HEIGHT',
+                                    validator: (val) {
+                                      if (val == null || val.isEmpty) {
+                                        return 'Please enter your height';
+                                      }
+
+                                      final n = double.tryParse(val);
+
+                                      if (n == null || n <= 0) {
+                                        return 'Enter a valid height';
+                                      }
+
+                                      return null;
+                                    },
+                                  ),
+                                ),
+
+                                const SizedBox(width: 12),
+
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: _buildUnitDropdown(
+                                    value: _heightUnit,
+
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'CM',
+                                      child: Text('CM'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'FT',
+                                      child: Text('FT/IN'),
+                                    ),
+                                  ],
+
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _heightUnit = value!;
+                                    });
+                                  },
+                                ),
+                            )],
+                            )
+                          else
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildInputField(
+                                    feetController,
+                                    'FEET',
+                                    validator: (val) {
+                                      if (val == null || val.isEmpty) {
+                                        return 'Required';
+                                      }
+
+                                      final n = int.tryParse(val);
+
+                                      if (n == null || n < 0) {
+                                        return 'Invalid';
+                                      }
+
+                                      return null;
+                                    },
+                                  ),
+                                ),
+
+                                const SizedBox(width: 12),
+
+                                Expanded(
+                                  child: _buildInputField(
+                                    inchController,
+                                    'INCH',
+                                    validator: (val) {
+                                      if (val == null || val.isEmpty) {
+                                        return 'Required';
+                                      }
+
+                                      final n = int.tryParse(val);
+
+                                      if (n == null || n < 0 || n > 11) {
+                                        return '0-11';
+                                      }
+
+                                      return null;
+                                    },
+                                  ),
+                                ),
+
+                                const SizedBox(width: 12),
+
+                                _buildUnitDropdown(
+                                  value: _heightUnit,
+
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'CM',
+                                      child: Text('CM'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'FT',
+                                      child: Text('FT/IN'),
+                                    ),
+                                  ],
+
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _heightUnit = value!;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 48),
 
                       SizedBox(
@@ -177,65 +360,112 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildInputField(
     TextEditingController controller,
-    String label,
-    String unit, {
+    String label, {
     String? Function(String?)? validator,
   }) {
     return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.number,
-      textAlign: TextAlign.center,
-      style: const TextStyle(color: Colors.white, fontSize: 16),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textAlign: TextAlign.left,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 16,
+      ),
       cursorColor: Colors.white,
       validator: validator,
       decoration: InputDecoration(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        hintText: label,
+          hintStyle: const TextStyle(
+            color: Colors.white54,
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+          ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 16,
+        ),
+
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Colors.white, width: 1),
+          borderSide: const BorderSide(color: Colors.white),
         ),
+
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Colors.white, width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-        ),
-        errorStyle: const TextStyle(color: Colors.redAccent, fontSize: 11),
-        prefixIcon: SizedBox(
-          width: 80,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16),
-              child: Text(
-                label,
-                style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w300),
-              ),
-            ),
+          borderSide: const BorderSide(
+            color: Colors.white,
+            width: 1.5,
           ),
         ),
-        suffixIcon: SizedBox(
-          width: 50,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Text(
-                unit,
-                style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w300),
-              ),
-            ),
+
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(
+            color: Colors.red,
+            width: 1.5,
           ),
         ),
       ),
     );
   }
+}
+
+Widget _buildUnitDropdown({
+  required String value,
+  required List<DropdownMenuItem<String>> items,
+  required ValueChanged<String?> onChanged,
+}) {
+  return SizedBox(
+    width: 120,
+    height: 56,
+    child: DropdownButtonFormField<String>(
+      value: value,
+      onChanged: onChanged,
+
+      dropdownColor: const Color(0xFF2844B9),
+
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      ),
+
+      iconEnabledColor: Colors.white,
+
+      decoration: InputDecoration(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(
+            color: Colors.white,
+          ),
+        ),
+
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(
+            color: Colors.white,
+            width: 1.5,
+          ),
+        ),
+
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+        ),
+
+        filled: true,
+        fillColor: Colors.transparent,
+      ),
+
+      items: items,
+    ),
+  );
 }
 
 class _BackgroundPainter extends CustomPainter {
