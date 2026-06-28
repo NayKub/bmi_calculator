@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import '../utils/bmi_logic.dart';
+import 'results_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController weightController = TextEditingController();
+  final TextEditingController heightController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  String _selectedGender = 'MALE';
+
+  void _calculateAndNavigate() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final double weight = double.parse(weightController.text);
+    final double height = double.parse(heightController.text);
+    final double bmi = BmiLogic.calculateBmi(weight, height);
+    final category = BmiLogic.determineCategory(bmi);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ResultsScreen(bmi: bmi, category: category),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _BackgroundPainter()),
+          ),
+          const Positioned(
+            top: 80,
+            left: 48,
+            child: Text(
+              'BMI (BODY MASS INDEX) IS A STANDARD SCREENING\nTOOL USED TO MEASURE BODY FATNESS BY\nCOMPARING YOUR WEIGHT AGAINST YOUR HEIGHT.',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                height: 1.5,
+                fontWeight: FontWeight.w300,
+              ),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48.0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'B   M   I',
+                        style: TextStyle(
+                          fontSize: 72,
+                          fontWeight: FontWeight.w200,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+
+                      // Gender Toggle
+                      _buildGenderToggle(),
+                      const SizedBox(height: 16),
+
+                      // Weight Input
+                      _buildInputField(weightController, 'WEIGHT', 'KG', validator: (val) {
+                        if (val == null || val.isEmpty) return 'Please enter your weight';
+                        final n = double.tryParse(val);
+                        if (n == null || n <= 0) return 'Enter a valid weight';
+                        return null;
+                      }),
+                      const SizedBox(height: 16),
+
+                      // Height Input
+                      _buildInputField(heightController, 'HEIGHT', 'CM', validator: (val) {
+                        if (val == null || val.isEmpty) return 'Please enter your height';
+                        final n = double.tryParse(val);
+                        if (n == null || n <= 0) return 'Enter a valid height';
+                        return null;
+                      }),
+                      const SizedBox(height: 48),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF2C4AC7),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          onPressed: _calculateAndNavigate,
+                          child: const Text(
+                            'CALCULATE',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGenderToggle() {
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white, width: 1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: ['MALE', 'FEMALE'].map((gender) {
+          final isSelected = _selectedGender == gender;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedGender = gender),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white.withOpacity(0.2) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      gender == 'MALE' ? Icons.male : Icons.female,
+                      color: isSelected ? Colors.white : Colors.white38,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      gender,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white38,
+                        fontSize: 14,
+                        fontWeight: isSelected ? FontWeight.w500 : FontWeight.w300,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildInputField(
+    TextEditingController controller,
+    String label,
+    String unit, {
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white, fontSize: 16),
+      cursorColor: Colors.white,
+      validator: validator,
+      decoration: InputDecoration(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Colors.white, width: 1),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Colors.white, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Colors.redAccent, width: 1),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
+        ),
+        errorStyle: const TextStyle(color: Colors.redAccent, fontSize: 11),
+        prefixIcon: SizedBox(
+          width: 80,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w300),
+              ),
+            ),
+          ),
+        ),
+        suffixIcon: SizedBox(
+          width: 50,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Text(
+                unit,
+                style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w300),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackgroundPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint1 = Paint()
+      ..color = const Color(0xFF2844B9)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawCircle(Offset(0, size.height), size.width * 0.5, paint1);
+    canvas.drawCircle(Offset(0, size.height), size.width * 0.4, paint1..color = const Color(0xFF253EB1));
+    canvas.drawCircle(Offset(0, size.height), size.width * 0.3, paint1..color = const Color(0xFF21369B));
+    canvas.drawCircle(Offset(0, size.height), size.width * 0.2, paint1..color = const Color(0xFF1D308A));
+
+    final path = Path();
+    path.moveTo(size.width, size.height * 0.18);
+    path.quadraticBezierTo(size.width * 0.75, size.height * 0.3, size.width * 0.8, size.height * 0.7);
+    path.quadraticBezierTo(size.width * 0.85, size.height * 0.95, size.width, size.height);
+    path.lineTo(size.width, 0);
+    path.close();
+
+    canvas.drawPath(path, Paint()
+      ..color = const Color(0xFF3355D6)
+      ..style = PaintingStyle.fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
